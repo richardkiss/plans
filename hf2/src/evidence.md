@@ -100,7 +100,7 @@ long-standing claim in my own notes that it added a prefix check was
 wrong.
 
 So the only thing making the prefix consensus-mandatory is the strict
-`run_block_generator2` under `INTERNED_GENERATOR`
+`run_block_generator2` under `INTERNED_SPEND_LIST`
 ([chia_rs #1438](https://github.com/Chia-Network/chia_rs/pull/1438)):
 post-fork, a generator that doesn't start with the magic fails block
 validation with `SerializationError`. That single check is the wire

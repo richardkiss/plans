@@ -7,7 +7,7 @@ The post-HF2 world, in one line each:
 - **Cost**: interned vbytes — `atom_bytes + 2·atoms + 3·pairs` — replacing
   byte-length cost. Structure, not encoding.
 - **Format**: serde_2026 is the generator serialization, prefix mandatory.
-  Under `INTERNED_GENERATOR`, `run_block_generator2` accepts *only*
+  Under `INTERNED_SPEND_LIST`, `run_block_generator2` accepts *only*
   serde_2026; classic and back-ref blobs fail with `SerializationError`.
 - **`Program` stays classic-only**. The general-purpose `Program` type
   (puzzles, solutions, and anywhere else CLVM is passed around) never
@@ -33,7 +33,7 @@ The post-HF2 world, in one line each:
 
 ## One activation, not two
 
-`INTERNED_GENERATOR` and serde_2026 activate together at
+`INTERNED_SPEND_LIST` and serde_2026 activate together at
 `HARD_FORK2_HEIGHT`. They're tightly coupled by design — the new cost
 model is computed over the interned tree that serde_2026 decodes into, and
 the strict format check is the wire enforcement (E4 in
@@ -69,7 +69,9 @@ doc comment, and a fuzz target (`serde-2026-dag-cap`) checks it.
 
 An earlier version of this page said the bound was `vbytes + 5` (and the
 code had `vbytes + 11`, 916,677 bytes at mainnet). That was wrong: it
-assumed every push fits in 2 bytes. The fix is coming in chia_rs 0.52.2.
+assumed every push fits in 2 bytes. The corrected bound landed in
+[chia_rs #1559](https://github.com/Chia-Network/chia_rs/pull/1559)
+and is available in released `chia_rs` 0.56.1.
 
 The max atom size constant is gone too. An atom of length L appears
 literally in the serialization, so the blob has at least L bytes — N
@@ -98,7 +100,7 @@ conservative ladder:
    ships first on purpose.
 
 The builder never sees consensus flags — the caller picks the classic
-builder or the interned one based on `INTERNED_GENERATOR` activation.
+builder or the interned one based on `INTERNED_SPEND_LIST` activation.
 
 ## Framing becomes policy after the fork
 
@@ -112,7 +114,7 @@ boundary the prefix stays mandatory ([Decision log](decisions.md)).
 ## Design principle for the transition
 
 Every consensus PR in this series minimizes new code paths when
-`INTERNED_GENERATOR` is *not* set — flag-off behavior stays byte-identical
+`INTERNED_SPEND_LIST` is *not* set — flag-off behavior stays byte-identical
 to deployed nodes. Post-fork semantics were still in motion while these
 PRs landed; a frozen pre-activation path means design shifts can't force
 re-audits of shipped behavior.

@@ -1,12 +1,10 @@
 # Pathway
 
-The work is sharded into small reviewable PRs from one original fat draft
-(#1418, closed once the shape was clear) — the same
-entrance/exit discipline as the other plans: libraries first, consumer
-last, each PR leaving a working system. All states below verified live
-against GitHub on 2026-08-27.
+The generator format, builder, and node integration have landed. The next
+network milestone is testnet11 activation at height 5,086,000. PR status
+was checked on December 7, 2026.
 
-## Merged — the entrance stack
+## Merged
 
 | PR | What | Merged |
 |----|------|--------|
@@ -20,6 +18,15 @@ against GitHub on 2026-08-27.
 | [chia_rs #1502](https://github.com/Chia-Network/chia_rs/pull/1502) | New cost model (Arvid's) | 2026-08-06 |
 | [chia-blockchain #21249](https://github.com/Chia-Network/chia-blockchain/pull/21249) | New full block format and cost model (Arvid's) | 2026-08-19 |
 
+| [chia-blockchain #21405](https://github.com/Chia-Network/chia-blockchain/pull/21405) | Retype `BlockGenerator.program` to raw bytes | 2026-09-18 |
+| [chia_rs #1511](https://github.com/Chia-Network/chia_rs/pull/1511) | serde_2026 builder output and explicit-format readers | 2026-09-25 |
+| [chia_rs #1522](https://github.com/Chia-Network/chia_rs/pull/1522), [#1525](https://github.com/Chia-Network/chia_rs/pull/1525) | Drop the CLVM quote wrapper and rename the flag to `INTERNED_SPEND_LIST` | 2026-10-06 and 2026-10-07 |
+| [chia_rs #1527](https://github.com/Chia-Network/chia_rs/pull/1527) | Check that mempool and block costs agree | 2026-10-09 |
+| [chia-blockchain #21522](https://github.com/Chia-Network/chia-blockchain/pull/21522) | Wire the interned builder and tree-hash generator commitments into the node | 2026-10-27 |
+| [chia_rs #1562](https://github.com/Chia-Network/chia_rs/pull/1562), [#1559](https://github.com/Chia-Network/chia_rs/pull/1559) | Cache atom hashes and correct the serde_2026 size bound | 2026-11-05 and 2026-11-11 |
+| [chia_rs #1543](https://github.com/Chia-Network/chia_rs/pull/1543) | Expose `reencode_2026` in Python | 2026-11-23 |
+| [chia-blockchain #21818](https://github.com/Chia-Network/chia-blockchain/pull/21818), [#21812](https://github.com/Chia-Network/chia-blockchain/pull/21812) | Set the testnet11 fork height and adopt released `chia_rs` 0.56.1 | 2026-12-03 and 2026-12-04 |
+
 \#1438 is the consensus-critical one: it's where the prefix became
 mandatory ([Evidence](evidence.md)) and where classic blobs start failing
 with `SerializationError` under the flag.
@@ -32,110 +39,48 @@ generator as raw bytes in a new `transactions_generator_buffer` field —
 no ref list in v1. `validate_tx_generator()` requires v0 before, v1 at or
 after `HARD_FORK2_HEIGHT`.
 
-## Closed, superseded
+## Closed or superseded
 
-- [chia_rs #1439](https://github.com/Chia-Network/chia_rs/pull/1439) —
-  **CLOSED 2026-08-27**, replaced by #1511 (below). #1439 tried to make
-  `Program` itself learn serde_2026 (parse-widening, reader dispatch, an
-  `is_serde_2026_encoded` probe). Once #21249 put the generator on its own
-  raw-bytes wire path, the only place still wrapping generator bytes into
-  a `Program` was chia-blockchain's `get_block_generator.py`, and only
-  because of a type the exit side could fix directly (see "The open
-  blocker" below). With that, `Program` never needed serde_2026 at all —
-  Richard's ruling — and #1439 shrank to emission plus explicit-format
-  readers. #1511 is that shrunk PR, not a rebase of #1439.
-- [chia-blockchain #20800](https://github.com/Chia-Network/chia-blockchain/pull/20800) —
-  **CLOSED 2026-08-27**, superseded by #21249's architecture, not rebased
-  onto it. #20800 was written against the pre-#21249 world (its own
-  `generator_root()`/`validate_generator_encoding()`, which #21249
-  deleted and replaced with `block.version`-keyed validation). Salvage:
-  its `generator_root`-is-tree-hash tests are the right shape but need a
-  chia_rs tree-hash function that didn't exist until #1511; the
-  replacement wiring is drafted locally (see "The wiring draft" below),
-  not yet a PR.
+- [chia_rs #1439](https://github.com/Chia-Network/chia_rs/pull/1439)
+  proposed widening `Program` to handle serde_2026. The raw-byte generator
+  field made that change unnecessary. #1511 shipped emission and explicit
+  format readers instead.
+- [chia-blockchain #20800](https://github.com/Chia-Network/chia-blockchain/pull/20800)
+  was the early node wiring draft. The wire-format change in #21249
+  superseded its architecture, #21405 resolved the generator type issue,
+  and #21522 landed the wiring. The alternative
+  [#21498](https://github.com/Chia-Network/chia-blockchain/pull/21498) was
+  closed in favor of #21522.
+- [chia_rs #1500](https://github.com/Chia-Network/chia_rs/pull/1500) was
+  closed after #1511 landed explicit readers.
+- [chia_rs #1499](https://github.com/Chia-Network/chia_rs/pull/1499)
+  proposed optional consensus framing. The strict prefix rule remains.
+- [chia_rs #1418](https://github.com/Chia-Network/chia_rs/pull/1418) and
+  [#1413](https://github.com/Chia-Network/chia_rs/pull/1413) were early
+  drafts superseded by the smaller PRs above.
 
 ## In flight
 
-| PR | State (2026-08-27) | What |
-|----|--------------------|------|
-| [chia_rs #1511](https://github.com/Chia-Network/chia_rs/pull/1511) | Draft, tip `9cae0cfd`, CI green (all gates), `mergeStateStatus` BLOCKED on a missing review, no reviewer requested yet | serde_2026 *emission* (`InternedBlockBuilder`, always-on, no flag) plus explicit non-sniffing readers: `tree_hash_2026(blob) -> bytes32`, byte-native `get_puzzle_and_solution_for_coin_2026`, flag-dispatched `additions_and_removals`, `INTERNED_GENERATOR` exposed to Python and OR'd into `get_flags_for_height_and_constants` at `hard_fork2_height`. `Program` is untouched — byte-identical to main. This is the PR that replaces #1439. |
-| [chia_rs #1491](https://github.com/Chia-Network/chia_rs/pull/1491) | Open, CI green, no reviewer | Small follow-up owed from #1436: reset the builder on successful `finalize()` (a re-use footgun Bugbot caught). Unchanged, off the critical path. |
-| [chia_rs #1500](https://github.com/Chia-Network/chia_rs/pull/1500) | Draft, still open | serde_2026 in the trusted non-consensus readers (`additions_and_removals`, `get_puzzle_and_solution_for_coin`/`2`, `generator_interned_vbytes`) — but via prefix-sniffing (`node_from_bytes_auto`), predating Richard's no-sniffing ruling. **Overlaps #1511**: both touch `additions_and_removals.rs` and `wheel/src/api.rs`, and #1511 now ships flag-dispatched `additions_and_removals` plus a byte-native `get_puzzle_and_solution_for_coin_2026` — the same jobs, done the ruled-on way. Nobody has closed or rebased #1500 yet; flagging the overlap rather than asserting its fate. |
+| Work | PR | Scope |
+|------|----|-------|
+| Builder estimates interned vbytes per batch | [chia_rs #1565](https://github.com/Chia-Network/chia_rs/pull/1565) | Farmer-side builder fix |
+| Reset the builder after successful finalization | [chia_rs #1491](https://github.com/Chia-Network/chia_rs/pull/1491) | Builder lifecycle |
+| Expose the existing Rust size bound to Python | [chia_rs #1601](https://github.com/Chia-Network/chia_rs/pull/1601) | Python binding |
+| Check the generator byte length before computing its root | [chia-blockchain #21654](https://github.com/Chia-Network/chia-blockchain/pull/21654) | Node validation hardening using the bound already enforced by the runner |
+| Store and relay a smaller encoding of validated generators on the live block paths | [chia-blockchain #21590](https://github.com/Chia-Network/chia-blockchain/pull/21590) | Local storage and relay policy |
+| Exercise declared-cost validation and encoding size limits | [chia-blockchain #21586](https://github.com/Chia-Network/chia-blockchain/pull/21586), [#21655](https://github.com/Chia-Network/chia-blockchain/pull/21655) | Tests |
 
-Parked, deliberately:
-`park/block-2026-builder-optimization` on Chia-Network/chia_rs
-(`efb05fd1`) — the aggressive anytime builder, extracted from the original
-#1439. It returns as an opt-in optimization PR after HF2, not before
-([Target design](target.md)).
+## Activation and follow-up
 
-Closed, deliberately:
-[#1499](https://github.com/Chia-Network/chia_rs/pull/1499)
-(prefix-optional consensus parsing) — closed unmerged 2026-07-29; the
-reasoning is a settled decision.
-[#1418](https://github.com/Chia-Network/chia_rs/pull/1418) and
-[#1413](https://github.com/Chia-Network/chia_rs/pull/1413) — early drafts
-superseded by the shards above.
+Testnet11 is configured to activate HF2 at height 5,086,000. Mainnet
+activation height is still unset. Use the configured height when
+checking activation, since the calendar date depends on block production.
 
-## The wiring draft (local, not yet a PR)
+Review the runtime PRs and tests above independently. The pre-hash check
+uses a temporary Python implementation of the size bound and can share
+the Rust implementation once the binding is released. The node
+re-encoding PR uses the released `reencode_2026` API.
 
-#20800's replacement isn't a PR yet — it's a local, unpushed branch
-(`hf2-wiring`, chia-blockchain, commit `470bb89427`) built to answer one
-question empirically: does anything on the exit side need prefix-sniffing?
-**No** — every call site dispatches on `block.version` or fork height,
-verified against the pinned chia_rs wheel, not assumed. It wires: mempool
-serde_2026 emission post-HF2, the `INTERNED_GENERATOR` flag via a
-`consensus_flags.py` wrapper, the SF9 `is_canonical_serialization` check
-gated to v0 (it would otherwise reject serde_2026 bytes), and
-`generator_root` dispatched to tree-hash post-HF2 / `std_hash` pre-HF2.
-It's blocked from running end-to-end by the open blocker below, and its
-tree-hash path was written against a chia_rs wheel that had no
-`tree_hash_2026` binding yet — #1511 now ships one, so re-testing this
-draft against #1511's tip is the next step once the blocker clears.
-
-## The open blocker
-
-`BlockGenerator.program` (chia-blockchain, `generator_types.py`) is typed
-`SerializedProgram` — that's `chia_rs.Program` — which structurally cannot
-hold serde_2026 bytes. Confirmed directly: `Program.from_bytes` and
-`.from_bytes_unchecked` both raise `unexpected end of buffer` on real
-serde_2026 bytes. This isn't a hypothetical — it crashes mempool's own
-block builders on their own output, crashes `Blockchain.add_block`'s
-additions/removals computation, and in `multiprocess_validation.py` the
-exception is swallowed, so every post-HF2 transaction block with a
-generator would be silently rejected as invalid, not just crash loudly.
-
-Proposed fix: retype `BlockGenerator.program` (and `NewBlockGenerator`) to
-raw `bytes`. Every chia_rs call downstream of it is already byte-native,
-and every caller already has `block.version` in hand. This is a
-chia-blockchain type design decision, not a chia_rs question — Arvid's
-design area — and the conversation hasn't happened yet. **This is the one
-genuinely open, unsettled thing in this plan.**
-
-## What remains
-
-1. **#1511 review** — Richard's and then Arvid's. It's the last chia_rs
-   entrance PR; a chia_rs release including it is what lets the exit side
-   drop its git pin.
-2. **The `BlockGenerator.program` conversation with Arvid** — blocks the
-   wiring draft above from becoming a real PR.
-3. **A real wiring PR**, once that conversation resolves — the actual
-   replacement for #20800, built from the local draft.
-4. **#1500's fate** — decide whether it's superseded by #1511's readers or
-   still carries something #1511 doesn't.
-5. **Activation height** — still nobody's job in this series but Arvid's.
-   `INTERNED_GENERATOR` still isn't in chia_rs main's flag set, and
-   `HARD_FORK2_HEIGHT` on chia-blockchain main is still a placeholder.
-
-## Critical path
-
-\#1511 review/merge → the `BlockGenerator.program` conversation → a real
-wiring PR (the #20800 replacement) → chia_rs release → Arvid's one-line
-activation. #1491 and #1500 are off the critical path.
-
-## After activation
-
-Cleanup that can only land post-fork: remove `SIMPLE_GENERATOR` /
-`check_generator_quote` / `check_generator_node` from the live path, and
-un-park the aggressive builder if it earns it. Rename
-`transactions_generator` to something honest (`spend_list`) where the wire
-allows.
+After activation, revisit legacy generator code as the remaining
+pre-fork callers are retired. Keep the experimental anytime builder
+parked until measurements justify it. See [Target design](target.md).

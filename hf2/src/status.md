@@ -2,9 +2,24 @@
 
 Living page. Dated entries, newest first.
 
+## 2026-12-07 — Node wiring merged and testnet11 height set
+
+- The node integration landed in
+  [chia-blockchain #21522](https://github.com/Chia-Network/chia-blockchain/pull/21522).
+  With HF2 active, it commits to the generator's tree hash and uses the
+  interned builder. The Rust flag is now named `INTERNED_SPEND_LIST`.
+- Testnet11 is configured to activate HF2 at height 5,086,000.
+  Mainnet activation height is still unset.
+  [Testnet11 constants](https://github.com/Chia-Network/chia-blockchain/pull/21818)
+- The corrected serde_2026 size bound and the Python re-encoder are in
+  released `chia_rs` 0.56.1, now used on node main.
+  [Dependency bump](https://github.com/Chia-Network/chia-blockchain/pull/21812)
+- The pre-hash check, live-block re-encoding, builder fixes, and test
+  updates are still under review. See [Pathway](pathway.md#in-flight).
+
 ## 2026-08-27 — Architecture settled, one blocker left; #1439/#20800 retired
 
-All PR states on this page verified live today against GitHub.
+PR states below were checked on August 27.
 
 - The consensus core is **merged**, and grew this week:
   [clvm_rs #708](https://github.com/Chia-Network/clvm_rs/pull/708),

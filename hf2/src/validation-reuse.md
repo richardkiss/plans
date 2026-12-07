@@ -44,8 +44,17 @@ Use the commitment cache for puzzle hashing within the same allocator. The curre
 
 ## Status
 
-As of 2026-11-24, generator reuse remains a design proposal. Performance measurements are pending.
+As of 2026-12-07, generator reuse remains a design proposal. The call
+counts above describe the inspected November snapshots.
 
-The draft chia-blockchain PR uses a released chia_rs dependency and applies a temporary Python size bound before hashing at commit `578fb4b5a`. The chia_rs size-bound PR is backlogged. The proposed reuse path must preserve the early bound. [chia-blockchain #21654](https://github.com/Chia-Network/chia-blockchain/pull/21654) · [chia_rs #1572](https://github.com/Chia-Network/chia_rs/pull/1572)
+The pre-hash PR uses a temporary Python implementation of the size
+bound. A separate PR exposes the Rust bound to Python.
+[chia-blockchain #21654](https://github.com/Chia-Network/chia-blockchain/pull/21654) ·
+[chia_rs #1601](https://github.com/Chia-Network/chia_rs/pull/1601)
 
-Standalone recompression merged at `8b328e63` with compression level 0 as the default. Sharing the validation allocator with the encoder remains optional in step 4. [chia_rs #1543](https://github.com/Chia-Network/chia_rs/pull/1543)
+The standalone encoder is available in released `chia_rs`. The node
+re-encoding PR applies it to the live paths, leaving batch sync on the
+received encoding. Sharing the validation allocator with the encoder
+remains optional in step 4.
+[chia_rs #1543](https://github.com/Chia-Network/chia_rs/pull/1543) ·
+[chia-blockchain #21590](https://github.com/Chia-Network/chia-blockchain/pull/21590)

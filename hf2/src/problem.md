@@ -31,7 +31,7 @@ should be a transport detail.
 
 Two things, activating together at `HARD_FORK2_HEIGHT`:
 
-1. **Interned identity and cost** (`INTERNED_GENERATOR`). Generator
+1. **Interned identity and cost** (`INTERNED_SPEND_LIST`). Generator
    identity becomes the tree hash of the interned (canonical) tree; cost
    becomes interned vbytes — `atom_bytes + 2·atoms + 3·pairs` — computed
    over structure, not encoding. Interning also dedups shared subtrees,
