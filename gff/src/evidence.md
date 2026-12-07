@@ -1,13 +1,13 @@
 # Evidence
 
-Everything here is from reading code, pinned to two tips:
+This is the original code audit, pinned to two revisions:
 `chia-blockchain` @ `a8b1b58554` (delta vs. origin/main touches no FF
 logic) and `chia_rs` @ `a77cec97`. Line numbers below are against those
 commits. The full inventory is in the [code-surface map](code-map.md);
-what's *not* known yet — mainnet traffic reality — is in
+historical measurements and remaining live-observation gaps are in
 [Measurements](measurements.md).
 
-## How fast forward works today
+## How fast forward worked at the audit revisions
 
 The eligibility flag is computed in `chia_rs`: a spend is `ELIGIBLE_FOR_FF`
 only if it's a singleton-shaped spend (odd amount, odd `CREATE_COIN`
@@ -53,9 +53,8 @@ not by policy.
 ## F1 — the FF-downgrade rule is not deletable early
 
 `can_replace` refuses to replace an FF item with a non-FF spend of the
-same coin (`mempool_manager.py:1146-1150`). I hoped this rule was
-deletable. It isn't, while node-FF is the recovery path — the threat it
-guards against is real. Worked example, all against current code:
+same coin (`mempool_manager.py:1146-1150`). The audit identified a pinning threat if it is removed while node-FF remains
+the recovery path. Worked example against the pinned code:
 
 1. A victim gossips an FF bundle spending singleton coin `S`.
 2. An attacker aggregates the victim's bundle with one attacker spend
@@ -71,8 +70,9 @@ guards against is real. Worked example, all against current code:
    (default ~60 min, `wallet_node.py:449,515-547`) plus the conflict-cache
    retry.
 
-Under GFF the resolver re-injects the spend next block, so pinning
-degrades to a one-block delay and the rule's purpose disappears. And
+A GFF resolver is intended to recover this work. Its recovery delay and
+resistance to repeated pinning still need testing; a one-block bound has not
+been established. And
 mechanically it becomes dead code the moment node-FF is removed, because
 nothing sets `latest_singleton_lineage` anymore. Conclusion: delete it in
 the same release that removes node-FF (N3), not before. Until then,
@@ -104,7 +104,7 @@ zero-signature FF spend is possible today by anyone and is the puzzle
 designer's problem — not a GFF regression — but the annex must not become
 an amplifier for it.)
 
-## Two confirmations that help the transition
+## Transition behavior to recheck before implementation
 
 Two independent FF spends of the same singleton do *not* conflict in the
 mempool — FF+FF falls through every conflict branch in `check_removals`
@@ -115,3 +115,7 @@ today's `ConflictTxCache` (`pending_tx_cache.py:13`) — which already holds
 exactly the conflicting spends the annex wants — is invisible to the
 network. The annex is mostly a relay-policy change plus admission rules on
 an existing structure.
+
+Upstream changed node-FF after this audit. These examples explain constraints
+to test; they are not a fresh audit of the current implementation. See
+[Status](status.md) and the [code-surface map](code-map.md) for the later checks.

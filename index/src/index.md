@@ -28,4 +28,4 @@ says what's *actually* done, not what I hoped would be done by now.
 
 | Plan | Status | Summary |
 |------|--------|---------|
-| [Chia mempool: generalized fast forward](gff/index.html) | **draft** | Remove singleton fast-forward from the node; user-space resolvers plus a bounded, relayed annex pool. No fork, all mempool policy. R1 measurements pending. |
+| [Chia mempool: generalized fast forward](gff/index.html) | **draft** | Remove singleton fast-forward from the node; user-space resolvers plus a bounded, relayed annex pool. No fork, all mempool policy. Historical R1 measurements complete. Live observer validation is next. |

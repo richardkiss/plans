@@ -33,15 +33,15 @@ force a lineage index onto the consensus store. GFF deletes the query
 
 ## It optimizes the wrong thing
 
-In-node FF keeps *one* pending spend alive per singleton — a latency
-optimization. The actual goal for busy singletons is throughput: cycling a
+In-node FF keeps pending spends alive as a singleton moves and can chain
+eligible spends at block building. GFF moves that work and backlog policy to
+resolvers. The goal for busy singletons is throughput: cycling a
 singleton more than once per block by chaining spends into compositions
 (e.g. 15 spends cached, a block takes 5, re-aggregate the remaining 10).
 The node can't do that job well — it would need a deep per-singleton
 backlog and aggregation policy inside the mempool. A resolver keeps the
 backlog and sizes chunks to block space; the mempool holds one active
-chunk per singleton. In-node FF's local latency advantage is irrelevant to
-this.
+chunk per singleton. The transition also needs to measure its effect on confirmation delay.
 
 ## Goal
 

@@ -52,3 +52,38 @@ library, not deleted. Phase labels refer to the [pathway](pathway.md).
 A citation-drift note: the original design discussion cited line numbers
 against a different tip. Everything was re-verified against the pinned
 commits above; those are the numbers used throughout this book.
+
+## Drift since pinning (2026-11-03)
+
+The tables above stay pinned to `a8b1b58`. chia-blockchain main has moved
+a lot in this area since (FF hardening: #21119, #21275, #21305, #21312,
+#21326; coin store: #21421, #21432), so here's where the main surfaces are
+on `chia/main` @ `f94da8ed38`. Not a full re-audit; behavior was only
+re-checked where noted.
+
+| Surface | `a8b1b58` | `f94da8ed38` |
+|---|---|---|
+| `can_replace` | — | `mempool_manager.py:1179` |
+| Fee-rate (FPC) replacement gate | `1106-1113` | `1221-1228` |
+| Timelock-equality rules | `1121-1144` | `1236-1258` |
+| FF-downgrade rule | `1146-1150` | `1260-1265` (re-read: unchanged) |
+| Born-stale DOUBLE_SPEND exemption | `244-245` | `245` |
+| `check_removals` | — | `230` |
+| Lineage lookup on add + `latest_singleton_lineage` | `652-676` | `739-771` |
+| All-FF-bundle rejection | `679-683` | `788` |
+| `LineageInfoCache` / new-peak FF refresh | `63-78`, `845-959` | `65`, `996-1051` |
+| `ConflictTxCache` | `pending_tx_cache.py:13` | `pending_tx_cache.py:13`; instantiated `mempool_manager.py:385` |
+| `perform_the_fast_forward` / `SingletonFastForward` | `eligible_coin_spends.py:22-106,170-287` | `eligible_coin_spends.py:58`, `232` |
+| Signature reuse in rebase | `eligible_coin_spends.py:271` | `eligible_coin_spends.py:353` |
+| `supports_fast_forward` derived from `latest_singleton_lineage` | `mempool_item.py:36-38` | `chia/types/mempool_item.py:45-46` |
+| `get_unspent_lineage_info_for_puzzle_hash` | `coin_store.py:650-674` | `coin_store.py:797` |
+| `coin_record_ph_ff_unspent_idx` | `coin_store.py:32-34,74-92,124-128` | `coin_store.py:132-150` |
+
+New since pinning:
+
+- arvidn's draft
+  [#21284](https://github.com/Chia-Network/chia-blockchain/pull/21284)
+  adds a `fast-forward` config key that gates the lineage lookup and the
+  FF branches of `check_removals` — N3a as an option.
+- #21432 stops creating `coin_parent_index` in new databases; the
+  resolver's cold-start walk needs it (see [Measurements](measurements.md)).
