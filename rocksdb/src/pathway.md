@@ -24,7 +24,7 @@ this question, so this time the answer is published before any code that
 depends on it. Migration PRs cite the page instead of re-arguing atomicity
 in-thread.
 
-## Stage 1 — hygiene and the tach exception (done)
+## Stage 1 — hygiene and store interfaces
 
 Five PRs, no behavior change, each independently worth having. All five
 merged 2026-07-27/28.
@@ -50,39 +50,42 @@ merged 2026-07-27/28.
 
 *Rollback:* pure types and method moves — each reverts independently.
 
+### Store interfaces
+
 *(Revised 2026-11-11. S5a used to be "one owner object that hides
 `DBWrapper2`". That was a wrapper around a wrapper and is dropped. What
 replaces it is a boundary: interfaces for the coin, block and explorer
 stores, SQLite implementations that get `DBWrapper2` at the place the node
 is assembled, and a `FullNode` that only sees the interfaces.)*
 
-- **S5a — not started. Explorer interface.** Today the explorer role has
-  no interface, and it's split across two classes. `HintStore` holds the
-  `hints` table. `CoinStore` holds the wallet/RPC queries: by puzzle hash,
-  by parent, coin states, batch coin states, and the mempool's singleton
-  lineage lookup. One of those queries reads both `coin_record` and
-  `hints`. Wallet-protocol and RPC code call them all on the concrete
-  classes. S5a adds `ExplorerStoreProtocol` and an SQLite `ExplorerStore`
-  that takes over `HintStore` and those query methods, unchanged, over the
-  same `DBWrapper2` and tables. Payoff: a RocksDB coin store only has to
-  implement the coin interface, and every query it can't answer has a
-  named home. The SQLite explorer reads `coin_record`, so it only works
-  next to the SQLite coin store. A RocksDB node has no explorer until S16
-  (it's a restricted validator, see the
-  [decision log](decisions.md)).
-- **S5b — not started. Inject the stores into `FullNode`.** Today
-  `FullNode.manage()` opens the database, bootstraps the version, and
-  builds every store itself. After S5b the node is assembled outside it.
-  The service entry point passes `FullNode` an *opener*: an async context
-  that opens the database and yields the coin, block and explorer
-  interfaces. `FullNode` enters it first and leaves it last, the same
-  lifetime as today. Only that opener and the store implementations import
-  `DBWrapper2`, and `FullNode` imports no concrete store. `BlockHeightMap`
-  is built there too, unchanged, until S11. The opener has to give the
-  block and coin stores the *same* `DBWrapper2`, because their one shared
-  transaction (`add_block`) depends on it until S10/S11. So S5b makes the
-  backends swappable in the types. It doesn't yet make a RocksDB coin
-  store safe to plug in. Needs S5a.
+- **S5a — done. Define the explorer interface.**
+  [#21693](https://github.com/Chia-Network/chia-blockchain/pull/21693)
+  added `ExplorerStoreProtocol` on November 19. The existing SQLite
+  `HintStore` implements it.
+  [#21746](https://github.com/Chia-Network/chia-blockchain/pull/21746)
+  routed the first set of full-node explorer queries through `HintStore` on
+  November 25. Exact coin-ID lookups stay on `CoinStore`. The SQLite
+  explorer queries still depend on the SQLite coin tables. S15 therefore
+  starts with a restricted validator and S16 adds a RocksDB explorer
+  backend. See the [decision log](decisions.md).
+- **S5b — in progress. Inject the stores into `FullNode`.**
+  The block archive interface landed on December 1 in
+  [#21775](https://github.com/Chia-Network/chia-blockchain/pull/21775).
+  [#21776](https://github.com/Chia-Network/chia-blockchain/pull/21776)
+  adds `is_empty()` to the coin-store interface for the existing startup
+  consistency check and is open for review. Three drafts follow in order:
+  [#21747](https://github.com/Chia-Network/chia-blockchain/pull/21747)
+  injects the stores through an async context manager,
+  [#21748](https://github.com/Chia-Network/chia-blockchain/pull/21748)
+  routes the remaining explorer queries, and
+  [#21750](https://github.com/Chia-Network/chia-blockchain/pull/21750)
+  moves their SQL into `HintStore`.
+
+  The opener will own the stores' lifetime. The SQLite coin and block
+  stores continue to share one `DBWrapper2` for the `add_block`
+  transaction. `BlockHeightMap` keeps its current role until S11.
+  The interfaces prepare the node for a second backend. S10 and S11
+  address the remaining transaction and chain-index work.
 
 ## Stage 2 — read views (in progress)
 

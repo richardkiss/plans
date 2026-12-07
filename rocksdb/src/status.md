@@ -4,6 +4,23 @@
 
 Living page. Dated entries, newest first.
 
+## 2026-12-07 — Explorer and archive interfaces merged
+
+- **S5a is complete.** `HintStore` implements the explorer interface, and
+  the full node routes the first set of explorer queries through it. Exact coin-ID
+  lookups stay on `CoinStore`.
+  [Explorer interface #21693](https://github.com/Chia-Network/chia-blockchain/pull/21693) ·
+  [Explorer routing #21746](https://github.com/Chia-Network/chia-blockchain/pull/21746)
+- **S5b is in progress.** The block archive interface merged December 1.
+  The coin-store startup check is open for review. Store injection,
+  remaining explorer callers, and the SQL move are stacked as drafts.
+  [Archive interface #21775](https://github.com/Chia-Network/chia-blockchain/pull/21775) ·
+  [Startup check #21776](https://github.com/Chia-Network/chia-blockchain/pull/21776) ·
+  [S5b draft stack](pathway.md#store-interfaces)
+- SQLite remains the backend. The
+  [consensus transition](s10-contract.md) and chain-index work are later
+  stages of the migration.
+
 ## 2026-11-03 — Plan revised after review; S7 in review, S9 parked
 
 - **S7 (#21179) is out of draft and in review.** It now also converts
